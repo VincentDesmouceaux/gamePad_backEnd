@@ -1,6 +1,5 @@
 const assert=require('node:assert/strict');
 const mongoose=require('mongoose');
-const {createHash}=require('node:crypto');
 const User=require('../models/User');
 const base=process.env.TEST_BASE;
 const uri=process.env.TEST_MONGO;
@@ -31,12 +30,11 @@ async function call(method,path,status,body,token){
  await call('GET','/mygames',401,null,A.token);
  await call('POST','/user/logout',204,null,rotated.token);
  await call('GET','/mygames',401,null,rotated.token);
- const salt='legacy-test'; const email='legacy@example.test';
- await User.create({email,username:'Legacy',salt,hash:createHash('sha256').update(salt+password).digest('base64'),token:'old'});
- const legacy=await call('POST','/user/login',200,{email,password});
- const migrated=await User.findOne({email}); assert.equal(migrated.passwordVersion,2); assert.equal(migrated.token,undefined);
- await User.updateOne({_id:migrated._id},{$set:{tokenExpiresAt:new Date(0)}});
- await call('GET','/mygames',401,null,legacy.token);
- console.log('PASS: signup, duplicate, injection rejection, login, favorites isolation, rotation, logout, legacy migration, expiry');
+ const expired=await call('POST','/user/login',200,b);
+ await User.updateOne({email:b.email},{$set:{tokenExpiresAt:new Date(0)}});
+ await call('GET','/mygames',401,null,expired.token);
+ await User.create({email:'legacy@example.test',username:'Legacy',salt:'old',hash:'obsolete-fixture'});
+ await call('POST','/user/login',401,{email:'legacy@example.test',password});
+ console.log('PASS: signup, duplicate, injection rejection, login, favorites isolation, rotation, logout, expiry, legacy rejection');
  }finally{await mongoose.disconnect();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

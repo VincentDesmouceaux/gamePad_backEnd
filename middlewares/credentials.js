@@ -8,13 +8,11 @@ async function hashPassword(password) {
   return {salt, hash, passwordVersion: 2};
 }
 async function verifyPassword(password, user) {
-  if (!user || typeof user.salt !== 'string' || typeof user.hash !== 'string') {
+  if (!user || user.passwordVersion !== 2 || typeof user.salt !== 'string' || typeof user.hash !== 'string') {
     await derive(password,'00000000000000000000000000000000',64,{N:32768,r:8,p:3,maxmem:64*1024*1024});
     return false;
   }
-  const actual = user.passwordVersion === 2
-    ? (await derive(password,user.salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024})).toString('hex')
-    : createHash('sha256').update(user.salt + password).digest('base64');
+  const actual = (await derive(password,user.salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024})).toString('hex');
   const a=Buffer.from(actual), b=Buffer.from(user.hash);
   return a.length===b.length && timingSafeEqual(a,b);
 }

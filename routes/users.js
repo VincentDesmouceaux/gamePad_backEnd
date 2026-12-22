@@ -23,7 +23,7 @@ router.post('/user/login',loginLimit,async(req,res)=>{
   const user=await User.findOne({email:{$eq:email}});
   if(!await verifyPassword(password,user)) return res.status(401).json({message:'Invalid credentials'});
   const {token,...stored}=session();
-  const update={...stored,...(user.passwordVersion===2?{}:await hashPassword(password))};
+  const update=stored;
   await User.updateOne({_id:user._id},{$set:update,$unset:{token:1}});
   response(res,user,token);
 });
