@@ -2,12 +2,12 @@ require("dotenv").config();
 
 const express = require("express");
 const mongoose = require("mongoose");
-const cors = require("cors");
+const configureSecurity = require("./middlewares/security");
 const app = express();
 
-app.use(cors());
+configureSecurity(app);
 
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
 
 mongoose.set("strictQuery", true);
 mongoose.connect(process.env.MONGODB_URI);
@@ -36,6 +36,14 @@ app.use((_req, res) => {
   res.status(404).json({
     message: "This route doesn't exist"
   });
+});
+
+// Centralized HTTP error handler
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (status === 500) console.error("Internal request error", err.name);
+  res.status(status).json({ message: status === 413 ? "Payload too large" : status === 400 ? "Invalid request" : status === 500 ? "Internal server error" : "Request rejected" });
 });
 
 app.listen(process.env.PORT, () => {
