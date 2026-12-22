@@ -18,9 +18,7 @@ app.use(mygamesRoutes);
 app.use(userRoutes);
 app.use(gameRoutes);
 
-app.all("*", (req, res) => {
-  res.status(404).json({ message: "This route doesn't exist" });
-});
+
 
 
 app.get("/health", (_req, res) => {
@@ -30,6 +28,10 @@ app.get("/health", (_req, res) => {
         status: connected ? "healthy" : "unavailable",
         database: connected ? "connected" : "disconnected"
     });
+});
+
+app.use((_req, res) => {
+  res.status(404).json({ message: "This route doesn't exist" });
 });
 
 app.listen(process.env.PORT, () => {
