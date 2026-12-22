@@ -34,3 +34,8 @@ Never commit passwords or MongoDB connection strings.
 The application is hosted on Render.
 MongoDB Atlas provides persistent database storage.
 The free hosting instance may experience cold starts.
+
+## Security controls (candidate)
+
+Helmet, explicit CORS origins, authentication request limits and JSON payload limits.
+Run `yarn test` and `yarn audit` before deployment. Configure `CORS_ORIGINS` for additional authorized origins. Verify the Render proxy topology before setting `TRUST_PROXY=1`. The in-memory limiter is instance-local. Existing password hashes and tokens are unchanged.

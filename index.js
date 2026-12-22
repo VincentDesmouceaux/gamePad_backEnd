@@ -2,12 +2,12 @@ require("dotenv").config();
 
 const express = require("express");
 const mongoose = require("mongoose");
-const cors = require("cors");
+const configureSecurity = require("./middlewares/security");
 const app = express();
 
-app.use(cors());
+configureSecurity(app);
 
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
 
 mongoose.set("strictQuery", true);
 mongoose.connect(process.env.MONGODB_URI);
