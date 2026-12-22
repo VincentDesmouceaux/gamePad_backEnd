@@ -10,7 +10,7 @@ configureSecurity(app);
 app.use(express.json({ limit: "100kb" }));
 
 mongoose.set("strictQuery", true);
-mongoose.connect(process.env.MONGODB_URI);
+
 const gameRoutes = require("./routes/game");
 const userRoutes = require("./routes/users");
 const mygamesRoutes = require("./routes/mygames");
@@ -46,6 +46,9 @@ app.use((err, req, res, next) => {
   res.status(status).json({ message: status === 413 ? "Payload too large" : status === 400 ? "Invalid request" : status === 500 ? "Internal server error" : "Request rejected" });
 });
 
-app.listen(process.env.PORT, () => {
-  console.log("Server started");
-});
+async function start(){
+  await mongoose.connect(process.env.MONGODB_URI);
+  await require('./models/User').createIndexes();
+  app.listen(process.env.PORT,()=>console.log('Server started'));
+}
+start().catch(error=>{console.error('Startup failed:',error.name);process.exit(1);});
