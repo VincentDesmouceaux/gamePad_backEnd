@@ -30,8 +30,12 @@ app.get("/health", (_req, res) => {
     });
 });
 
+
+
 app.use((_req, res) => {
-  res.status(404).json({ message: "This route doesn't exist" });
+  res.status(404).json({
+    message: "This route doesn't exist"
+  });
 });
 
 app.listen(process.env.PORT, () => {
