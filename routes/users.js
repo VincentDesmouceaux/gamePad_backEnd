@@ -1,84 +1,25 @@
-const express = require("express");
-const router = express.Router();
-const uid2 = require("uid2");
-const SHA256 = require("crypto-js/sha256");
-const encBase64 = require("crypto-js/enc-base64");
-
-const User = require("../models/User");
-
-router.post("/user/signup", async (req, res) => {
-  const { username, email, password } = req.body;
-  console.log(req.body);
-  try {
-    const isMailExistInDb = await User.findOne({ email: email });
-
-    if (isMailExistInDb !== null) {
-      return res.status(400).json({ message: "mail déja existant !" });
-    }
-    if (!email) {
-      return res.status(403).json({ message: "le mail n'est pas renseigné" });
-    }
-    if (!username) {
-      return res
-        .status(402)
-        .json({ message: "le username n'est pas renseigné" });
-    }
-
-    const salt = uid2(16);
-
-    const hash = SHA256(salt + password).toString(encBase64);
-
-    const token = uid2(64);
-
-    const newUser = new User({
-      email: email,
-
-      username: username,
-
-      token: token,
-      hash: hash,
-      salt: salt,
-    });
-    await newUser.save();
-
-    console.log(newUser);
-    res.json({
-      _id: newUser._id,
-      token: newUser.token,
-
-      username: newUser.username,
-    });
-  } catch (error) {
-    res.status(400).json({ message: error.message });
-  }
+const router = require('express').Router();
+const User = require('../models/User');
+const {hashPassword,verifyPassword,session} = require('../middlewares/credentials');
+const validEmail = x => typeof x==='string' && x.length<=254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
+const validPassword = x => typeof x==='string' && x.length>0 && x.length<=256;
+const response = (res,user,token) => res.json({_id:user._id,username:user.username,token});
+router.post('/user/signup',async(req,res)=>{
+  const {email,username,password}=req.body||{};
+  if(!validEmail(email)||typeof username!=='string'||!username.trim()||username.length>80||!validPassword(password)||password.length<12) return res.status(400).json({message:'Valid email, username and password of at least 12 characters required'});
+  if(await User.exists({email})) return res.status(409).json({message:'Email already registered'});
+  const {token,...stored}=session();
+  const user=await User.create({email,username:username.trim(),...await hashPassword(password),...stored});
+  response(res,user,token);
 });
-
-router.post("/user/login", async (req, res) => {
-  const { email, password } = req.body;
-  console.log(req.body);
-
-  if (!email) {
-    return res.status(403).json({ message: "le mail n'est pas renseigné" });
-  }
-
-  if (!email || !password) {
-    return res.status(405).json({ message: "Unauthorized" });
-  }
-
-  const user = await User.findOne({ email: email });
-
-  const newHash = SHA256(user.salt + password).toString(encBase64);
-  if (newHash === user.hash) {
-    res.json({
-      _id: user._id,
-      token: user.token,
-
-      username: user.username,
-    });
-    console.log("On peut se connecter");
-  } else {
-    console.log("Unauthorized");
-    res.status(405).json({ message: "Unauthorized" });
-  }
+router.post('/user/login',async(req,res)=>{
+  const {email,password}=req.body||{};
+  if(!validEmail(email)||!validPassword(password)) return res.status(400).json({message:'Invalid credentials'});
+  const user=await User.findOne({email});
+  if(!await verifyPassword(password,user)) return res.status(401).json({message:'Invalid credentials'});
+  const {token,...stored}=session();
+  const update={...stored,...(user.passwordVersion===2?{}:await hashPassword(password))};
+  await User.updateOne({_id:user._id},{$set:update,$unset:{token:1}});
+  response(res,user,token);
 });
-module.exports = router;
+module.exports=router;
