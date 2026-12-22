@@ -9,6 +9,7 @@ app.use(cors());
 
 app.use(express.json());
 
+mongoose.set("strictQuery", true);
 mongoose.connect(process.env.MONGODB_URI);
 const gameRoutes = require("./routes/game");
 const userRoutes = require("./routes/users");
@@ -17,8 +18,24 @@ app.use(mygamesRoutes);
 app.use(userRoutes);
 app.use(gameRoutes);
 
-app.all("*", (req, res) => {
-  res.status(404).json({ message: "This route doesn't exist" });
+
+
+
+app.get("/health", (_req, res) => {
+    const connected = mongoose.connection.readyState === 1;
+
+    res.status(connected ? 200 : 503).json({
+        status: connected ? "healthy" : "unavailable",
+        database: connected ? "connected" : "disconnected"
+    });
+});
+
+
+
+app.use((_req, res) => {
+  res.status(404).json({
+    message: "This route doesn't exist"
+  });
 });
 
 app.listen(process.env.PORT, () => {
