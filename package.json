@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node index.js"
+    "start": "node index.js",
+    "check:syntax": "node --check index.js"
   },
   "keywords": [],
   "author": "",
@@ -18,5 +19,9 @@
     "express": "^4.18.2",
     "mongoose": "^6.7.5",
     "uid2": "^1.0.0"
-  }
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "packageManager": "yarn@1.22.22"
 }
