@@ -38,6 +38,14 @@ app.use((_req, res) => {
   });
 });
 
+// Centralized HTTP error handler
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (status === 500) console.error("Internal request error", err.name);
+  res.status(status).json({ message: status === 413 ? "Payload too large" : status === 400 ? "Invalid request" : status === 500 ? "Internal server error" : "Request rejected" });
+});
+
 app.listen(process.env.PORT, () => {
   console.log("Server started");
 });
